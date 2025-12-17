@@ -30,8 +30,25 @@ export const useZork = (gameUrl: string): UseZorkApi => {
   const engineRef = useRef<EngineWrapper | null>(null)
   const inputResolverRef = useRef<((input: string) => void) | null>(null)
 
-  const appendLine = (line: string) => {
-    setOutput((prev: string[]) => [...prev, line])
+  const appendLine = (raw: string) => {
+    // JSZM often prints the input prompt \">\" as part of its output.
+    // Strip any trailing prompt-only line so we don't show a dangling '>'.
+    const segments = raw.split(/\r?\n/)
+
+    // Drop trailing empty lines
+    while (segments.length && segments[segments.length - 1].trim() === '') {
+      segments.pop()
+    }
+
+    // Drop a final line that is just '>'
+    if (segments.length && segments[segments.length - 1].trim() === '>') {
+      segments.pop()
+    }
+
+    const cleaned = segments.join('\n')
+    if (!cleaned) return
+
+    setOutput((prev: string[]) => [...prev, cleaned])
   }
 
   const handleEngineRead = (maxLength: number): Promise<string> => {
