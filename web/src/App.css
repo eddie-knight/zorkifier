@@ -43,6 +43,33 @@
   margin-bottom: 1rem;
 }
 
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.fullscreen-button {
+  margin-left: auto;
+}
+
+.terminal-shell:fullscreen {
+  background-color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 1025px) {
+  .terminal-shell:fullscreen {
+    /* Add generous padding around the CRT on large screens so the
+       outer glow remains visible against the black backdrop. */
+    padding: 10vh 10vw;
+    box-sizing: border-box;
+  }
+}
+
 .read-the-docs {
   color: #888;
 }

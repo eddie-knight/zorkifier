@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import './App.css'
 import { useZork } from '../../src/hooks/useZork'
 import { games, defaultGameId, getGameById } from '../../src/games/manifest'
@@ -10,6 +10,7 @@ function App() {
   const [command, setCommand] = useState('')
   const [selectedGameId, setSelectedGameId] = useState(defaultGameId)
   const [resetToken, setResetToken] = useState(0)
+  const terminalRef = useRef<HTMLDivElement | null>(null)
 
   const selectedGame =
     getGameById(selectedGameId) ?? games.find((g) => g.id === defaultGameId)!
@@ -23,6 +24,19 @@ function App() {
     sendCommand,
     clearAutosave,
   } = useZork(gameUrl, resetToken)
+
+  const handleToggleFullscreen = () => {
+    const el = terminalRef.current
+    if (!el) return
+
+    if (document.fullscreenElement === el) {
+      if (document.exitFullscreen) {
+        void document.exitFullscreen()
+      }
+    } else if (el.requestFullscreen) {
+      void el.requestFullscreen()
+    }
+  }
 
   const handleSubmit = () => {
     const trimmed = command.trim()
@@ -46,20 +60,31 @@ function App() {
   return (
     <div className="card">
       <h1 className="card-title">Zorkifier</h1>
-      <GameSelector
-        games={games}
-        value={selectedGameId}
-        onChange={setSelectedGameId}
-      />
-      <p>{isReady ? '' : 'Loading engine…'}</p>
-      <TerminalScreen output={output} status={status}>
-        <InputLine
-          value={command}
-          onChange={setCommand}
-          onSubmit={handleSubmit}
-          disabled={!isReady || !isWaitingForInput}
+      <div className="toolbar">
+        <GameSelector
+          games={games}
+          value={selectedGameId}
+          onChange={setSelectedGameId}
         />
-      </TerminalScreen>
+        <button
+          type="button"
+          className="fullscreen-button"
+          onClick={handleToggleFullscreen}
+        >
+          Full screen
+        </button>
+      </div>
+      <p>{isReady ? '' : 'Loading engine…'}</p>
+      <div ref={terminalRef} className="terminal-shell">
+        <TerminalScreen output={output} status={status}>
+          <InputLine
+            value={command}
+            onChange={setCommand}
+            onSubmit={handleSubmit}
+            disabled={!isReady || !isWaitingForInput}
+          />
+        </TerminalScreen>
+      </div>
     </div>
   )
 }
