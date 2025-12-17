@@ -62,9 +62,9 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
    * Stream text chunks from the engine and normalize mid-sentence newlines.
    *
    * Rules:
-   * - A single newline that does NOT immediately follow `.`, `!`, or `?` and
-   *   is not part of a multi-newline run is treated as a space.
-   * - A newline that follows punctuation flushes the current line.
+   * - A single newline that does NOT immediately follow `.`, `!`, `?`, or `:`
+   *   and is not part of a multi-newline run is treated as a space.
+   * - A newline that follows punctuation (including `:`) flushes the current line.
    * - A newline that directly follows another newline creates a blank line
    *   (paragraph break).
    */
@@ -83,7 +83,8 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
         const isAfterPunctuation =
           lastNonNewline === '.' ||
           lastNonNewline === '!' ||
-          lastNonNewline === '?'
+          lastNonNewline === '?' ||
+          lastNonNewline === ':'
         const isPrevNewline = lastChar === '\n'
 
         if (inventoryMode) {
