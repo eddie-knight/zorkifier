@@ -147,6 +147,9 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
       // and as the first visible line of prose.
       const statusText = statusRef.current.trim()
       if (statusText) {
+        const MAX_TITLE_BLOCK_LINES = 5
+
+        // 1) Remove a standalone title line that exactly matches the status text.
         let nonEmptyCount = 0
         let titleIndex = -1
 
@@ -165,8 +168,8 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
           }
 
           // Only consider the first few non-empty lines as part of the
-          // \"title block\" at the top of the screen.
-          if (nonEmptyCount >= 5) {
+          // "title block" at the top of the screen.
+          if (nonEmptyCount >= MAX_TITLE_BLOCK_LINES) {
             break
           }
         }
@@ -185,6 +188,47 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
           }
 
           next.splice(start, end - start)
+        }
+
+        // 2) If the first non-empty prose line still begins with the title text,
+        // strip that prefix so the title is not repeated inline.
+        let firstProseIndex = -1
+
+        for (let i = 0; i < next.length; i += 1) {
+          const trimmed = next[i].trim()
+          if (trimmed === '') {
+            continue
+          }
+
+          firstProseIndex = i
+          break
+        }
+
+        if (firstProseIndex !== -1) {
+          const original = next[firstProseIndex]
+          const leadingWhitespaceMatch = original.match(/^\s*/)
+          const leadingWhitespace = leadingWhitespaceMatch
+            ? leadingWhitespaceMatch[0]
+            : ''
+          const afterLeading = original.slice(leadingWhitespace.length)
+
+          if (
+            afterLeading.length > statusText.length &&
+            afterLeading.startsWith(statusText)
+          ) {
+            const remainder = afterLeading
+              .slice(statusText.length)
+              // Trim any delimiter characters between the title and the
+              // start of the actual prose.
+              .replace(/^[\s\-\u2013\u2014:.,;]+/, '')
+
+            if (remainder.length === 0) {
+              // If nothing but the title remains on this line, drop it.
+              next.splice(firstProseIndex, 1)
+            } else {
+              next[firstProseIndex] = `${leadingWhitespace}${remainder}`
+            }
+          }
         }
       }
 
