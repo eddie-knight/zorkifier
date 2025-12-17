@@ -75,11 +75,11 @@ Phase 3: The useZork Game Hook
 Goal: Create a React Hook that bridges the gap between the synchronous/async engine and React's rendering lifecycle.
 
 TODO List:
-[ ] Create useZork.ts.
+[x] Create useZork.ts.
 
-[ ] Define state variables: output (array of text lines), status (string), isWaitingForInput (boolean).
+[x] Define state variables: output (array of text lines), status (string), isWaitingForInput (boolean).
 
-[ ] Implement the inputResolver pattern. Since the engine "pauses" waiting for input, we store the resolve function of the promise in a React ref.
+[x] Implement the inputResolver pattern. Since the engine "pauses" waiting for input, we store the resolve function of the promise in a React ref.
 
 Code Snippet: The Input Resolver Logic
 TypeScript
@@ -122,11 +122,11 @@ Phase 4: Game Data & Manifest
 Goal: Load the actual Zork game files securely and dynamically.
 
 TODO List:
-[ ] Locate ZORK1.DAT (or .z3), ZORK2.DAT, ZORK3.DAT.
+[x] Locate ZORK1.DAT (or .z3), ZORK2.DAT, ZORK3.DAT.
 
-[ ] Place files in public/games/.
+[x] Place files in public/games/.
 
-[ ] Create GameSelector.tsx component to switch between the three game files.
+[x] Create GameSelector.tsx component to switch between the three game files.
 
 Agent Instruction Snippet:
 "Create an async function loadGameBinary(url: string) that uses fetch. It must return an ArrayBuffer. Ensure this buffer is passed directly to the JSZM constructor."

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createEngine } from '../engine'
 import type { EngineWrapper, ZMachineUI } from '../engine'
+import { loadGameBinary } from '../engine/loadGameBinary'
 
 export interface UseZorkState {
   output: string[]
@@ -11,32 +12,6 @@ export interface UseZorkState {
 
 export interface UseZorkApi extends UseZorkState {
   sendCommand: (command: string) => void
-}
-
-async function loadGameBinary(url: string): Promise<ArrayBuffer> {
-  if (!url) {
-    return new ArrayBuffer(0)
-  }
-
-  try {
-    const res = await fetch(url)
-    if (!res.ok) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        `[useZork] Failed to fetch game binary from ${url} (status ${res.status}), using empty buffer stub.`,
-      )
-      return new ArrayBuffer(0)
-    }
-
-    return await res.arrayBuffer()
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.warn(
-      `[useZork] Error fetching game binary from ${url}, using empty buffer stub.`,
-      err,
-    )
-    return new ArrayBuffer(0)
-  }
 }
 
 export const useZork = (gameUrl: string): UseZorkApi => {

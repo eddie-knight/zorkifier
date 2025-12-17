@@ -1,12 +1,19 @@
 import { useState, FormEvent } from 'react'
 import './App.css'
 import { useZork } from '../../src/hooks/useZork'
+import { games, defaultGameId, getGameById } from '../../src/games/manifest'
+import { GameSelector } from '../../src/components/GameSelector'
 
 function App() {
   const [command, setCommand] = useState('')
-  const { output, status, isReady, isWaitingForInput, sendCommand } = useZork(
-    '/games/zork1.z3',
-  )
+  const [selectedGameId, setSelectedGameId] = useState(defaultGameId)
+
+  const selectedGame =
+    getGameById(selectedGameId) ?? games.find((g) => g.id === defaultGameId)!
+  const gameUrl = selectedGame.url
+
+  const { output, status, isReady, isWaitingForInput, sendCommand } =
+    useZork(gameUrl)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -19,6 +26,11 @@ function App() {
   return (
     <div className="card">
       <h1>Zorkifier</h1>
+      <GameSelector
+        games={games}
+        value={selectedGameId}
+        onChange={setSelectedGameId}
+      />
       <p>{isReady ? 'Engine ready.' : 'Loading engine…'}</p>
       {status && <p>Status: {status}</p>}
 
