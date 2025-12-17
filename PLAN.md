@@ -135,13 +135,13 @@ Phase 5: Retro UI Components
 Goal: Simulate a 1980s CRT terminal.
 
 TODO List:
-[ ] Create <TerminalScreen />: Main container with CRT CSS effects.
+[x] Create <TerminalScreen />: Main container with CRT CSS effects.
 
-[ ] Create <StatusLine />: Sticky header for game stats.
+[x] Create <StatusLine />: Sticky header for game stats.
 
-[ ] Create <InputLine />: Auto-focused input field.
+[x] Create <InputLine />: Auto-focused input field.
 
-[ ] Auto-Scroll: Implement a useEffect that scrolls the terminal to the bottom whenever output changes.
+[x] Auto-Scroll: Implement a useEffect that scrolls the terminal to the bottom whenever output changes.
 
 Code Snippet: Retro CSS (Styled Components or CSS Module)
 CSS

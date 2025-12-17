@@ -1,8 +1,10 @@
-import { useState, FormEvent } from 'react'
+import { useState } from 'react'
 import './App.css'
 import { useZork } from '../../src/hooks/useZork'
 import { games, defaultGameId, getGameById } from '../../src/games/manifest'
 import { GameSelector } from '../../src/components/GameSelector'
+import { TerminalScreen } from '../../src/components/TerminalScreen'
+import { InputLine } from '../../src/components/InputLine'
 
 function App() {
   const [command, setCommand] = useState('')
@@ -15,8 +17,7 @@ function App() {
   const { output, status, isReady, isWaitingForInput, sendCommand } =
     useZork(gameUrl)
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault()
+  const handleSubmit = () => {
     const trimmed = command.trim()
     if (!trimmed) return
     sendCommand(trimmed)
@@ -32,43 +33,22 @@ function App() {
         onChange={setSelectedGameId}
       />
       <p>{isReady ? 'Engine ready.' : 'Loading engine…'}</p>
-      {status && <p>Status: {status}</p>}
-
-      <div
-        style={{
-          textAlign: 'left',
-          border: '1px solid #444',
-          padding: '1rem',
-          height: '300px',
-          overflowY: 'auto',
-          marginBottom: '1rem',
-          backgroundColor: '#000',
-          color: '#0f0',
-          fontFamily: 'monospace',
-          fontSize: '0.9rem',
-        }}
+      <TerminalScreen
+        output={output}
+        status={status}
       >
         {output.map((line, idx) => (
-          <div key={idx}>{line}</div>
+          <div key={idx} className="crt-output-line">
+            {line}
+          </div>
         ))}
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
+        <InputLine
           value={command}
-          onChange={(e) => setCommand(e.target.value)}
-          placeholder={
-            !isReady
-              ? 'Engine loading…'
-              : isWaitingForInput
-                ? 'Type a command...'
-                : 'Waiting for engine...'
-          }
+          onChange={setCommand}
+          onSubmit={handleSubmit}
           disabled={!isReady || !isWaitingForInput}
-          style={{ width: '100%', padding: '0.5rem' }}
         />
-      </form>
+      </TerminalScreen>
     </div>
   )
 }
