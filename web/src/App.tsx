@@ -45,7 +45,7 @@ function App() {
 
   return (
     <div className="card">
-      <h1>Zorkifier</h1>
+      <h1 className="card-title">Zorkifier</h1>
       <GameSelector
         games={games}
         value={selectedGameId}

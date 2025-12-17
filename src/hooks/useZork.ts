@@ -42,7 +42,7 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
   const isInventoryCommand = (command: string | null): boolean => {
     if (!command) return false
     const normalized = command.trim().toLowerCase()
-    return normalized === 'inventory' || normalized === 'inv' || normalized === 'i'
+    return normalized === 'inventory' || normalized === 'i'
   }
 
   const pushOutputLine = (line: string) => {
@@ -52,9 +52,9 @@ export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
   const flushPendingLine = () => {
     const pending = pendingLineRef.current
     if (!pending) return
-    const inventoryMode = isInventoryCommand(currentCommandRef.current)
-    const line = inventoryMode ? pending.replace(/^\s+/, '') : pending
-    pushOutputLine(line)
+    // Preserve leading whitespace exactly as emitted by the engine so that
+    // layouts like inventory listings and indented text render faithfully.
+    pushOutputLine(pending)
     pendingLineRef.current = ''
   }
 
