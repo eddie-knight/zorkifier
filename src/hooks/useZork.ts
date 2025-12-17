@@ -19,9 +19,11 @@ export interface UseZorkApi extends UseZorkState {
   sendCommand: (command: string) => void
   saveGame: (slot: string) => Promise<void>
   restoreGame: (slot: string) => Promise<boolean>
+  // Clears the persisted autosave snapshot for the current game, if present.
+  clearAutosave: () => void
 }
 
-export const useZork = (gameUrl: string): UseZorkApi => {
+export const useZork = (gameUrl: string, resetToken = 0): UseZorkApi => {
   const [output, setOutput] = useState<string[]>([])
   const [status, setStatus] = useState<string>('')
   const [isWaitingForInput, setIsWaitingForInput] = useState(false)
@@ -202,6 +204,19 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     void saveGame(AUTOSAVE_SLOT)
   }
 
+  const clearAutosave = () => {
+    try {
+      const key = getStorageKey(gameUrl, AUTOSAVE_SLOT)
+      window.localStorage.removeItem(key)
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[useZork] Failed to delete autosave snapshot from localStorage.',
+        error,
+      )
+    }
+  }
+
   const handleEngineRead = (maxLength: number): Promise<string> => {
     // The engine is about to wait for user input, which means it has finished
     // emitting output for the current turn. Flush and tidy up the buffered
@@ -358,7 +373,7 @@ export const useZork = (gameUrl: string): UseZorkApi => {
       engineRef.current = null
       setIsWaitingForInput(false)
     }
-  }, [gameUrl])
+  }, [gameUrl, resetToken])
 
   return {
     output,
@@ -368,6 +383,7 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     sendCommand,
     saveGame,
     restoreGame,
+    clearAutosave,
   }
 }
 

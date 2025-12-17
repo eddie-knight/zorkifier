@@ -9,17 +9,36 @@ import { InputLine } from '../../src/components/InputLine'
 function App() {
   const [command, setCommand] = useState('')
   const [selectedGameId, setSelectedGameId] = useState(defaultGameId)
+  const [resetToken, setResetToken] = useState(0)
 
   const selectedGame =
     getGameById(selectedGameId) ?? games.find((g) => g.id === defaultGameId)!
   const gameUrl = selectedGame.url
 
-  const { output, status, isReady, isWaitingForInput, sendCommand } =
-    useZork(gameUrl)
+  const {
+    output,
+    status,
+    isReady,
+    isWaitingForInput,
+    sendCommand,
+    clearAutosave,
+  } = useZork(gameUrl, resetToken)
 
   const handleSubmit = () => {
     const trimmed = command.trim()
     if (!trimmed) return
+
+    const normalized = trimmed.toLowerCase()
+    if (normalized === 'reset') {
+      // Intercept the local \"reset\" command so it does not reach the game
+      // engine; instead, clear the persisted autosave for this story file and
+      // restart the engine from a clean boot.
+      clearAutosave()
+      setResetToken((value) => value + 1)
+      setCommand('')
+      return
+    }
+
     sendCommand(trimmed)
     setCommand('')
   }
@@ -32,7 +51,7 @@ function App() {
         value={selectedGameId}
         onChange={setSelectedGameId}
       />
-      <p>{isReady ? 'Engine ready.' : 'Loading engine…'}</p>
+      <p>{isReady ? '' : 'Loading engine…'}</p>
       <TerminalScreen
         output={output}
         status={status}
