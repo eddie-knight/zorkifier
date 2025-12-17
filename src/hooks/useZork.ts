@@ -27,11 +27,21 @@ export const useZork = (gameUrl: string): UseZorkApi => {
   const [isWaitingForInput, setIsWaitingForInput] = useState(false)
   const [isReady, setIsReady] = useState(false)
 
+  const AUTOSAVE_SLOT = 'autosave'
+
   const engineRef = useRef<EngineWrapper | null>(null)
   const inputResolverRef = useRef<((input: string) => void) | null>(null)
   const pendingLineRef = useRef<string>('')
   const lastCharRef = useRef<string | null>(null)
   const lastNonNewlineCharRef = useRef<string | null>(null)
+  const currentCommandRef = useRef<string | null>(null)
+  const statusRef = useRef<string>('')
+
+  const isInventoryCommand = (command: string | null): boolean => {
+    if (!command) return false
+    const normalized = command.trim().toLowerCase()
+    return normalized === 'inventory' || normalized === 'inv' || normalized === 'i'
+  }
 
   const pushOutputLine = (line: string) => {
     setOutput((prev: string[]) => [...prev, line])
@@ -40,7 +50,9 @@ export const useZork = (gameUrl: string): UseZorkApi => {
   const flushPendingLine = () => {
     const pending = pendingLineRef.current
     if (!pending) return
-    pushOutputLine(pending)
+    const inventoryMode = isInventoryCommand(currentCommandRef.current)
+    const line = inventoryMode ? pending.replace(/^\s+/, '') : pending
+    pushOutputLine(line)
     pendingLineRef.current = ''
   }
 
@@ -57,6 +69,8 @@ export const useZork = (gameUrl: string): UseZorkApi => {
   const appendEngineText = (raw: string) => {
     const text = raw.replace(/\r\n/g, '\n')
 
+    const inventoryMode = isInventoryCommand(currentCommandRef.current)
+
     for (let i = 0; i < text.length; i += 1) {
       const ch = text[i]
 
@@ -70,7 +84,17 @@ export const useZork = (gameUrl: string): UseZorkApi => {
           lastNonNewline === '?'
         const isPrevNewline = lastChar === '\n'
 
-        if (isAfterPunctuation) {
+        if (inventoryMode) {
+          if (isPrevNewline) {
+            // Preserve paragraph breaks, including blank lines, for inventory
+            // listings so that each item stays on its own line.
+            flushPendingLine()
+            pushOutputLine('')
+          } else {
+            // Treat all newlines as hard line breaks when showing inventory.
+            flushPendingLine()
+          }
+        } else if (isAfterPunctuation) {
           // End of a sentence / logical line.
           flushPendingLine()
         } else if (isPrevNewline) {
@@ -117,6 +141,51 @@ export const useZork = (gameUrl: string): UseZorkApi => {
         next.pop()
       }
 
+      // De-duplicate the room title when it appears both in the status line
+      // and as the first visible line of prose.
+      const statusText = statusRef.current.trim()
+      if (statusText) {
+        let nonEmptyCount = 0
+        let titleIndex = -1
+
+        for (let i = 0; i < next.length; i += 1) {
+          const trimmed = next[i].trim()
+
+          if (trimmed === '') {
+            continue
+          }
+
+          nonEmptyCount += 1
+
+          if (trimmed === statusText) {
+            titleIndex = i
+            break
+          }
+
+          // Only consider the first few non-empty lines as part of the
+          // \"title block\" at the top of the screen.
+          if (nonEmptyCount >= 5) {
+            break
+          }
+        }
+
+        if (titleIndex !== -1) {
+          let start = titleIndex
+          // Remove any blank padding immediately before the title line.
+          while (start > 0 && next[start - 1].trim() === '') {
+            start -= 1
+          }
+
+          let end = titleIndex + 1
+          // Remove any blank padding immediately after the title line.
+          while (end < next.length && next[end].trim() === '') {
+            end += 1
+          }
+
+          next.splice(start, end - start)
+        }
+      }
+
       return next
     })
 
@@ -124,6 +193,12 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     pendingLineRef.current = ''
     lastCharRef.current = null
     lastNonNewlineCharRef.current = null
+    currentCommandRef.current = null
+  }
+
+  const autoSave = () => {
+    // Fire-and-forget autosave; errors are already handled inside saveGame.
+    void saveGame(AUTOSAVE_SLOT)
   }
 
   const handleEngineRead = (maxLength: number): Promise<string> => {
@@ -131,6 +206,9 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     // emitting output for the current turn. Flush and tidy up the buffered
     // text so the viewport shows complete logical lines.
     finalizeOutputForTurn()
+
+    // Snapshot the current game state so a refresh can resume from here.
+    autoSave()
 
     return new Promise<string>((resolve) => {
       inputResolverRef.current = (input: string) => {
@@ -144,6 +222,10 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     if (!inputResolverRef.current) {
       return
     }
+
+    // Remember the command that triggered the upcoming engine output so we
+    // can adjust formatting for specific commands, such as inventory.
+    currentCommandRef.current = command
 
     // Clear previous viewport contents; we only display the latest engine output.
     setOutput([])
@@ -218,6 +300,8 @@ export const useZork = (gameUrl: string): UseZorkApi => {
       setStatus('')
       setIsWaitingForInput(false)
 
+      statusRef.current = ''
+
       inputResolverRef.current = null
       engineRef.current = null
 
@@ -227,6 +311,7 @@ export const useZork = (gameUrl: string): UseZorkApi => {
       pendingLineRef.current = ''
       lastCharRef.current = null
       lastNonNewlineCharRef.current = null
+      currentCommandRef.current = null
 
       const binaryData = await loadGameBinary(gameUrl)
       if (cancelled) return
@@ -238,6 +323,7 @@ export const useZork = (gameUrl: string): UseZorkApi => {
         },
         updateStatusLine: (line: string) => {
           if (cancelled) return
+          statusRef.current = line
           setStatus(line)
         },
         read: (maxLength: number) => {
@@ -251,6 +337,15 @@ export const useZork = (gameUrl: string): UseZorkApi => {
       const engine = createEngine(binaryData, ui)
       engineRef.current = engine
       setIsReady(true)
+
+      if (!cancelled) {
+        // Attempt to restore from the autosave slot; if nothing is present or
+        // restore fails, the game will simply start fresh.
+        await restoreGame(AUTOSAVE_SLOT)
+      }
+
+      if (cancelled) return
+
       engine.start()
     }
 
