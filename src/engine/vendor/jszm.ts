@@ -19,7 +19,7 @@ export interface JSZMInstance {
   ui: JSZMUI
   run: () => void
   // Optional – real JSZM uses its own SAVE/RESTORE opcodes; these are for our wrapper.
-  save?: () => Uint8Array | Promise<Uint8Array>
+  save?: () => Uint8Array | null | Promise<Uint8Array | null>
   restore?: (snapshot: Uint8Array) => void | Promise<void>
 }
 
@@ -92,6 +92,46 @@ export class JSZM implements JSZMInstance {
 
     // Kick off the generator loop.
     step()
+  }
+
+  /**
+   * Host-level snapshot API used by the React wrapper. This is intentionally
+   * separate from the in-game SAVE/RESTORE opcodes handled by the JSZM
+   * runtime itself.
+   */
+  async save(): Promise<Uint8Array | null> {
+    const runtime = this.engine as {
+      getSnapshot?: () => Uint8Array
+    }
+
+    if (!runtime || typeof runtime.getSnapshot !== 'function') {
+      return null
+    }
+
+    try {
+      const snapshot = runtime.getSnapshot()
+      if (snapshot instanceof Uint8Array && snapshot.byteLength > 0) {
+        return snapshot
+      }
+      return null
+    } catch {
+      return null
+    }
+  }
+
+  async restore(snapshot: Uint8Array): Promise<void> {
+    const runtime = this.engine as {
+      __pendingSnapshot?: Uint8Array
+    }
+
+    if (!runtime || !snapshot || snapshot.byteLength === 0) {
+      return
+    }
+
+    // Queue the snapshot for application inside the JSZM run-loop. It will be
+    // applied either just before the VM starts executing, or at the beginning
+    // of the next instruction cycle if the VM is currently paused.
+    runtime.__pendingSnapshot = snapshot
   }
 }
 

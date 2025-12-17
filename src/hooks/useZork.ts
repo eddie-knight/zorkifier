@@ -197,7 +197,8 @@ export const useZork = (gameUrl: string): UseZorkApi => {
   }
 
   const autoSave = () => {
-    // Fire-and-forget autosave; errors are already handled inside saveGame.
+    // Fire-and-forget autosave; errors and unsupported snapshot scenarios are
+    // handled inside saveGame so the main game loop can continue unaffected.
     void saveGame(AUTOSAVE_SLOT)
   }
 

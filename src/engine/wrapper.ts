@@ -33,17 +33,36 @@ export class EngineWrapper {
   }
 
   /**
-   * Optionally expose save / restore wiring for future persistence work.
+   * Snapshot the current VM state for persistence.
    */
   public async saveSnapshot(): Promise<Uint8Array | null> {
     if (!this.jszm.save) return null
-    const result = await this.jszm.save()
-    return result
+
+    try {
+      const result = await this.jszm.save()
+
+      if (!result || !(result instanceof Uint8Array) || result.byteLength === 0) {
+        return null
+      }
+
+      return result
+    } catch {
+      // If the underlying engine does not support snapshots or throws,
+      // surface a simple \"no snapshot\" signal to callers.
+      return null
+    }
   }
 
   public async restoreSnapshot(snapshot: Uint8Array): Promise<void> {
     if (!this.jszm.restore) return
-    await this.jszm.restore(snapshot)
+    if (!snapshot || snapshot.byteLength === 0) return
+
+    try {
+      await this.jszm.restore(snapshot)
+    } catch {
+      // Ignore restore failures; callers can decide how to react (usually
+      // by starting a fresh game).
+    }
   }
 }
 

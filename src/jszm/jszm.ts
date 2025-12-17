@@ -356,8 +356,30 @@ JSZM.prototype={
     yield*this.restarted();
     yield*this.highlight(!!(this.savedFlags&2));
 
+    // Host snapshot helpers (used by the outer adapter; separate from the
+    // in-game SAVE/RESTORE opcodes that wire through this.save/this.restore).
+    this.getSnapshot = () => this.serialize(ds,cs,pc);
+    const applyPendingSnapshot = () => {
+      if (!this.__pendingSnapshot) return;
+      const snap = this.__pendingSnapshot;
+      this.__pendingSnapshot = null;
+      const restored = this.deserialize(snap);
+      if (restored) {
+        ds=restored[0];
+        cs=restored[1];
+        pc=restored[2];
+      }
+    };
+
+    // Apply any snapshot that may have been queued before the VM starts
+    // executing (e.g., restored autosave before the first turn).
+    applyPendingSnapshot();
+
     // Main loop
     main: for(;;) {
+      // If a host restore was requested while the VM was paused (e.g. waiting
+      // for input), apply it at the start of the next instruction cycle.
+      applyPendingSnapshot();
       inst=pcgetb();
       if(inst<128) {
         // 2OP
