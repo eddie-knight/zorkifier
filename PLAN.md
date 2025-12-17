@@ -174,9 +174,9 @@ Phase 6: Persistence (Save/Load)
 Goal: Allow users to save their progress using LocalStorage.
 
 TODO List:
-[ ] Inspect JSZM documentation for getSerial() or save() methods (returns a byte array snapshot).
+[x] Inspect JSZM documentation for getSerial() or save() methods (returns a byte array snapshot).
 
-[ ] Implement saveGame(slot: string) in the Hook:
+[x] Implement saveGame(slot: string) in the Hook:
 
 Pause Engine.
 
@@ -186,7 +186,7 @@ Convert to Base64.
 
 Save to localStorage.setItem('zork1_save', data).
 
-[ ] Implement restoreGame(slot: string):
+[x] Implement restoreGame(slot: string):
 
 Read string from LocalStorage.
 

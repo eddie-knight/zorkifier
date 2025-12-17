@@ -25,6 +25,7 @@ export type JSZMConstructor = new (
 
 export class JSZM implements JSZMInstance {
   ui: JSZMUI
+  private lastSnapshot: Uint8Array | null = null
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   constructor(binaryData: ArrayBuffer, options: JSZMOptions = {}) {
@@ -47,6 +48,24 @@ export class JSZM implements JSZMInstance {
           // ignore
         })
     }
+  }
+
+  async save(): Promise<Uint8Array> {
+    // Minimal stub snapshot: remember the last value or produce a tiny marker.
+    if (!this.lastSnapshot) {
+      this.lastSnapshot = new Uint8Array([1, 3, 3, 7]) // 1337 marker
+    }
+    this.ui.print?.(
+      `[JSZM stub] save() called. Returning snapshot of length ${this.lastSnapshot.length}.`,
+    )
+    return this.lastSnapshot
+  }
+
+  async restore(snapshot: Uint8Array): Promise<void> {
+    this.lastSnapshot = snapshot
+    this.ui.print?.(
+      `[JSZM stub] restore() called with snapshot of length ${snapshot.length}.`,
+    )
   }
 }
 

@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createEngine } from '../engine'
 import type { EngineWrapper, ZMachineUI } from '../engine'
 import { loadGameBinary } from '../engine/loadGameBinary'
+import {
+  decodeSnapshot,
+  encodeSnapshot,
+  getStorageKey,
+} from '../engine/persistence'
 
 export interface UseZorkState {
   output: string[]
@@ -12,6 +17,8 @@ export interface UseZorkState {
 
 export interface UseZorkApi extends UseZorkState {
   sendCommand: (command: string) => void
+  saveGame: (slot: string) => Promise<void>
+  restoreGame: (slot: string) => Promise<boolean>
 }
 
 export const useZork = (gameUrl: string): UseZorkApi => {
@@ -24,7 +31,7 @@ export const useZork = (gameUrl: string): UseZorkApi => {
   const inputResolverRef = useRef<((input: string) => void) | null>(null)
 
   const appendLine = (line: string) => {
-    setOutput((prev) => [...prev, line])
+    setOutput((prev: string[]) => [...prev, line])
   }
 
   const handleEngineRead = (maxLength: number): Promise<string> => {
@@ -47,6 +54,56 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     inputResolverRef.current = null
     setIsWaitingForInput(false)
     resolver(command)
+  }
+
+  const saveGame = async (slot: string): Promise<void> => {
+    if (!engineRef.current) {
+      // eslint-disable-next-line no-console
+      console.warn('[useZork] saveGame called but engine is not ready.')
+      return
+    }
+
+    const snapshot = await engineRef.current.saveSnapshot()
+    if (!snapshot) {
+      // eslint-disable-next-line no-console
+      console.warn('[useZork] Engine does not support save snapshots.')
+      return
+    }
+
+    const key = getStorageKey(gameUrl, slot)
+    const encoded = encodeSnapshot(snapshot)
+    try {
+      window.localStorage.setItem(key, encoded)
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn('[useZork] Failed to write snapshot to localStorage.', error)
+    }
+  }
+
+  const restoreGame = async (slot: string): Promise<boolean> => {
+    if (!engineRef.current) {
+      // eslint-disable-next-line no-console
+      console.warn('[useZork] restoreGame called but engine is not ready.')
+      return false
+    }
+
+    const key = getStorageKey(gameUrl, slot)
+    let encoded: string | null = null
+    try {
+      encoded = window.localStorage.getItem(key)
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn('[useZork] Failed to read snapshot from localStorage.', error)
+      return false
+    }
+
+    if (!encoded) {
+      return false
+    }
+
+    const snapshot = decodeSnapshot(encoded)
+    await engineRef.current.restoreSnapshot(snapshot)
+    return true
   }
 
   useEffect(() => {
@@ -105,6 +162,8 @@ export const useZork = (gameUrl: string): UseZorkApi => {
     isReady,
     isWaitingForInput,
     sendCommand,
+    saveGame,
+    restoreGame,
   }
 }
 
