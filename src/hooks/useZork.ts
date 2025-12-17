@@ -29,29 +29,109 @@ export const useZork = (gameUrl: string): UseZorkApi => {
 
   const engineRef = useRef<EngineWrapper | null>(null)
   const inputResolverRef = useRef<((input: string) => void) | null>(null)
+  const pendingLineRef = useRef<string>('')
+  const lastCharRef = useRef<string | null>(null)
+  const lastNonNewlineCharRef = useRef<string | null>(null)
 
-  const appendLine = (raw: string) => {
-    // JSZM often prints the input prompt \">\" as part of its output.
-    // Strip any trailing prompt-only line so we don't show a dangling '>'.
-    const segments = raw.split(/\r?\n/)
+  const pushOutputLine = (line: string) => {
+    setOutput((prev: string[]) => [...prev, line])
+  }
 
-    // Drop trailing empty lines
-    while (segments.length && segments[segments.length - 1].trim() === '') {
-      segments.pop()
+  const flushPendingLine = () => {
+    const pending = pendingLineRef.current
+    if (!pending) return
+    pushOutputLine(pending)
+    pendingLineRef.current = ''
+  }
+
+  /**
+   * Stream text chunks from the engine and normalize mid-sentence newlines.
+   *
+   * Rules:
+   * - A single newline that does NOT immediately follow `.`, `!`, or `?` and
+   *   is not part of a multi-newline run is treated as a space.
+   * - A newline that follows punctuation flushes the current line.
+   * - A newline that directly follows another newline creates a blank line
+   *   (paragraph break).
+   */
+  const appendEngineText = (raw: string) => {
+    const text = raw.replace(/\r\n/g, '\n')
+
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i]
+
+      if (ch === '\n') {
+        const lastChar = lastCharRef.current
+        const lastNonNewline = lastNonNewlineCharRef.current
+
+        const isAfterPunctuation =
+          lastNonNewline === '.' ||
+          lastNonNewline === '!' ||
+          lastNonNewline === '?'
+        const isPrevNewline = lastChar === '\n'
+
+        if (isAfterPunctuation) {
+          // End of a sentence / logical line.
+          flushPendingLine()
+        } else if (isPrevNewline) {
+          // Paragraph break: ensure the previous line is flushed, then add
+          // a blank line entry.
+          flushPendingLine()
+          pushOutputLine('')
+        } else {
+          // Mid-sentence newline: collapse to a single space, avoiding
+          // duplicate spaces.
+          const current = pendingLineRef.current
+          if (current && current[current.length - 1] !== ' ') {
+            pendingLineRef.current = current + ' '
+          }
+        }
+
+        lastCharRef.current = '\n'
+        // Do not update lastNonNewlineCharRef for newlines.
+        continue
+      }
+
+      // Normal character – append to the pending buffer.
+      pendingLineRef.current += ch
+      lastCharRef.current = ch
+      lastNonNewlineCharRef.current = ch
     }
+  }
 
-    // Drop a final line that is just '>'
-    if (segments.length && segments[segments.length - 1].trim() === '>') {
-      segments.pop()
-    }
+  const finalizeOutputForTurn = () => {
+    // Flush any remaining buffered text into the output list.
+    flushPendingLine()
 
-    const cleaned = segments.join('\n')
-    if (!cleaned) return
+    // Clean up trailing blank lines and dangling prompt-only lines.
+    setOutput((prev: string[]) => {
+      const next = [...prev]
 
-    setOutput((prev: string[]) => [...prev, cleaned])
+      // Drop trailing empty lines
+      while (next.length && next[next.length - 1].trim() === '') {
+        next.pop()
+      }
+
+      // Drop a final line that is just '>'
+      if (next.length && next[next.length - 1].trim() === '>') {
+        next.pop()
+      }
+
+      return next
+    })
+
+    // Reset streaming state for the next engine turn.
+    pendingLineRef.current = ''
+    lastCharRef.current = null
+    lastNonNewlineCharRef.current = null
   }
 
   const handleEngineRead = (maxLength: number): Promise<string> => {
+    // The engine is about to wait for user input, which means it has finished
+    // emitting output for the current turn. Flush and tidy up the buffered
+    // text so the viewport shows complete logical lines.
+    finalizeOutputForTurn()
+
     return new Promise<string>((resolve) => {
       inputResolverRef.current = (input: string) => {
         resolve(input.slice(0, maxLength))
@@ -67,6 +147,11 @@ export const useZork = (gameUrl: string): UseZorkApi => {
 
     // Clear previous viewport contents; we only display the latest engine output.
     setOutput([])
+
+    // Reset streaming state for the new command.
+    pendingLineRef.current = ''
+    lastCharRef.current = null
+    lastNonNewlineCharRef.current = null
 
     const resolver = inputResolverRef.current
     inputResolverRef.current = null
@@ -138,13 +223,18 @@ export const useZork = (gameUrl: string): UseZorkApi => {
 
       if (!gameUrl) return
 
+      // Reset streaming buffers when bootstrapping a new game.
+      pendingLineRef.current = ''
+      lastCharRef.current = null
+      lastNonNewlineCharRef.current = null
+
       const binaryData = await loadGameBinary(gameUrl)
       if (cancelled) return
 
       const ui: ZMachineUI = {
         print: (text: string) => {
           if (cancelled) return
-          appendLine(text)
+          appendEngineText(text)
         },
         updateStatusLine: (line: string) => {
           if (cancelled) return
