@@ -1,7 +1,6 @@
 #root {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
   text-align: center;
 }
 
@@ -35,8 +34,32 @@
 
 .card {
   padding: 2em;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .read-the-docs {
   color: #888;
+}
+
+/* Mobile: terminal takes full viewport width */
+@media (max-width: 640px) {
+  .card {
+    width: 100vw;
+  }
+}
+
+/* Small / mid screens: slightly narrower than viewport */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .card {
+    width: 80vw;
+  }
+}
+
+/* Large screens: more compact width */
+@media (min-width: 1025px) {
+  .card {
+    width: 60vw;
+    max-width: 960px;
+  }
 }

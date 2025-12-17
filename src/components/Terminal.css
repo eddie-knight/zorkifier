@@ -11,13 +11,35 @@
   box-shadow:
     0 0 20px rgba(0, 255, 0, 0.3),
     0 0 80px rgba(0, 255, 0, 0.2);
+
+  /* Fill the parent card horizontally so width doesn't depend on content */
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .crt-inner {
   position: relative;
-  height: 360px;
+  /* Default height for large viewports */
+  height: 60vh;
   overflow-y: auto;
   padding-right: 8px;
+
+  /* Reserve space for the scrollbar so content width stays stable */
+  scrollbar-gutter: stable;
+}
+
+/* Mobile: make the viewport fill the vertical space */
+@media (max-width: 640px) {
+  .crt-inner {
+    height: 100vh;
+  }
+}
+
+/* Small / medium screens: use a tall but not full-height viewport */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .crt-inner {
+    height: 80vh;
+  }
 }
 
 .crt-output-line {

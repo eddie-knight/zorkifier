@@ -48,7 +48,8 @@ export const useZork = (gameUrl: string): UseZorkApi => {
       return
     }
 
-    appendLine(`> ${command}`)
+    // Clear previous viewport contents; we only display the latest engine output.
+    setOutput([])
 
     const resolver = inputResolverRef.current
     inputResolverRef.current = null
