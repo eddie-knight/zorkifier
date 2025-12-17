@@ -10,6 +10,7 @@ function App() {
   const [command, setCommand] = useState('')
   const [selectedGameId, setSelectedGameId] = useState(defaultGameId)
   const [resetToken, setResetToken] = useState(0)
+  const [hideCursor, setHideCursor] = useState(false)
   const terminalRef = useRef<HTMLDivElement | null>(null)
 
   const selectedGame =
@@ -58,7 +59,7 @@ function App() {
   }
 
   return (
-    <div className="card">
+    <div className={`card${hideCursor ? ' cursor-hidden' : ''}`}>
       <h1 className="card-title">Zorkifier</h1>
       <div className="toolbar">
         <GameSelector
@@ -82,6 +83,8 @@ function App() {
             onChange={setCommand}
             onSubmit={handleSubmit}
             disabled={!isReady || !isWaitingForInput}
+            onFocus={() => setHideCursor(true)}
+            onBlur={() => setHideCursor(false)}
           />
         </TerminalScreen>
       </div>

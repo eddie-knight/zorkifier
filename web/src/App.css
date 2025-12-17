@@ -1,6 +1,7 @@
 #root {
   max-width: 1280px;
   margin: 0 auto;
+  cursor: url('/cursor/crt-cursor.svg') 12 12, crosshair;
 }
 
 .logo {
@@ -36,6 +37,12 @@
   margin: 0 auto;
   box-sizing: border-box;
   text-align: left;
+  cursor: url('/cursor/crt-cursor.svg') 12 12, crosshair;
+}
+
+.cursor-hidden,
+.cursor-hidden * {
+  cursor: none !important;
 }
 
 .card-title {
@@ -52,6 +59,11 @@
 
 .fullscreen-button {
   margin-left: auto;
+  cursor: pointer;
+}
+
+.terminal-shell {
+  cursor: url('/cursor/crt-cursor.svg') 12 12, crosshair;
 }
 
 .terminal-shell:fullscreen {

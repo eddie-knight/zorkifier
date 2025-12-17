@@ -5,6 +5,8 @@ interface InputLineProps {
   onChange: (value: string) => void
   onSubmit: () => void
   disabled?: boolean
+  onFocus?: () => void
+  onBlur?: () => void
 }
 
 export const InputLine: React.FC<InputLineProps> = ({
@@ -12,6 +14,8 @@ export const InputLine: React.FC<InputLineProps> = ({
   onChange,
   onSubmit,
   disabled,
+  onFocus,
+  onBlur,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null)
 
@@ -38,6 +42,8 @@ export const InputLine: React.FC<InputLineProps> = ({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
+        onFocus={onFocus}
+        onBlur={onBlur}
       />
     </form>
   )
