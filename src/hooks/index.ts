@@ -1,6 +1,3 @@
-// Placeholder for game-related React hooks (e.g., useZMachine / useZork).
-// These will be implemented in later phases.
-
-export {}
-
+export { useZork } from './useZork'
+export type { UseZorkApi, UseZorkState } from './useZork'
 
