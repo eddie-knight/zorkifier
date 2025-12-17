@@ -25,14 +25,14 @@ Agent Instruction Snippet:
 Phase 2: The Z-Machine Engine (JSZM Integration)
 Goal: Integrate the JSZM (JavaScript Z-Machine) interpreter. This is a pure Javascript implementation of the standard Infocom engine.
 
-TODO List:
-[x] Fetch/Copy the raw jszm.js code (Source: open-source repositories or IFWiki).
-
-[x] Create src/engine/jszm.ts.
-
-[ ] Crucial: Wrap the legacy class in a TypeScript interface.
-
-[ ] Implement the required input/output bridge methods:
+ TODO List:
+ [x] Fetch/Copy the raw jszm.js code (Source: open-source repositories or IFWiki).
+ 
+ [x] Create src/engine/jszm.ts.
+ 
+ [x] Crucial: Wrap the legacy class in a TypeScript interface.
+ 
+ [x] Implement the required input/output bridge methods:
 
 print(): Captures game text.
 
