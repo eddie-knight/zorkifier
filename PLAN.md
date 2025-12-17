@@ -3,13 +3,13 @@ Phase 1: Project Initialization & Architecture
 Goal: Establish a robust React + TypeScript environment capable of handling binary buffers and retro UI styling.
 
 TODO List:
-[ ] Initialize project using Vite with React/TypeScript template.
+[x] Initialize project using Vite with React/TypeScript template.
 
-[ ] Configure tsconfig.json to allow strict typing but accommodate legacy JS libraries (e.g., "allowJs": true).
+[x] Configure tsconfig.json to allow strict typing but accommodate legacy JS libraries (e.g., "allowJs": true).
 
-[ ] Install buffer polyfill (needed for binary processing in the browser).
+[x] Install buffer polyfill (needed for binary processing in the browser).
 
-[ ] Create directory structure:
+[x] Create directory structure:
 
 /public/games/ (Binary game files)
 
@@ -26,9 +26,9 @@ Phase 2: The Z-Machine Engine (JSZM Integration)
 Goal: Integrate the JSZM (JavaScript Z-Machine) interpreter. This is a pure Javascript implementation of the standard Infocom engine.
 
 TODO List:
-[ ] Fetch/Copy the raw jszm.js code (Source: open-source repositories or IFWiki).
+[x] Fetch/Copy the raw jszm.js code (Source: open-source repositories or IFWiki).
 
-[ ] Create src/engine/jszm.ts.
+[x] Create src/engine/jszm.ts.
 
 [ ] Crucial: Wrap the legacy class in a TypeScript interface.
 
