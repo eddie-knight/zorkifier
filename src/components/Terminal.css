@@ -28,6 +28,11 @@
   scrollbar-gutter: stable;
 }
 
+.crt-inner-with-status {
+  /* Approximately one line of text worth of space below the title bar */
+  padding-top: 1em;
+}
+
 /* Mobile: make the viewport fill the vertical space */
 @media (max-width: 640px) {
   .crt-inner {
@@ -54,6 +59,10 @@
   border-bottom: 1px solid rgba(51, 255, 51, 0.4);
   padding: 4px 6px;
   font-weight: bold;
+}
+
+.crt-input-wrapper {
+  margin-top: 8px;
 }
 
 .crt-input-row {

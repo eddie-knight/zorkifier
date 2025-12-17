@@ -52,15 +52,7 @@ function App() {
         onChange={setSelectedGameId}
       />
       <p>{isReady ? '' : 'Loading engine…'}</p>
-      <TerminalScreen
-        output={output}
-        status={status}
-      >
-        {output.map((line, idx) => (
-          <div key={idx} className="crt-output-line">
-            {line}
-          </div>
-        ))}
+      <TerminalScreen output={output} status={status}>
         <InputLine
           value={command}
           onChange={setCommand}
