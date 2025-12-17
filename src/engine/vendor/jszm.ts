@@ -1,9 +1,13 @@
-// Temporary JSZM stub implementation.
-// Replace this file with a real JSZM engine implementation that matches this API.
+// Adapter that wires the real JSZM runtime (in src/jszm/jszm.ts)
+// into the EngineWrapper / ZMachineUI API used by the React app.
+
+import JSZMRuntime from '../../jszm/jszm'
 
 export interface JSZMUI {
   print?: (text: string) => void
+  // Called with max input length; must resolve to a string from the user.
   read?: (maxLength: number) => Promise<string>
+  // Called to update the status line text.
   status?: (statusLine: string) => void
 }
 
@@ -14,6 +18,7 @@ export interface JSZMOptions {
 export interface JSZMInstance {
   ui: JSZMUI
   run: () => void
+  // Optional – real JSZM uses its own SAVE/RESTORE opcodes; these are for our wrapper.
   save?: () => Uint8Array | Promise<Uint8Array>
   restore?: (snapshot: Uint8Array) => void | Promise<void>
 }
@@ -25,48 +30,68 @@ export type JSZMConstructor = new (
 
 export class JSZM implements JSZMInstance {
   ui: JSZMUI
-  private lastSnapshot: Uint8Array | null = null
+  private engine: any
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   constructor(binaryData: ArrayBuffer, options: JSZMOptions = {}) {
     this.ui = options.ui ?? {}
-  }
 
-  run() {
-    this.ui.print?.(
-      '[JSZM stub] Engine run() called. Replace vendor/jszm.ts with a real JSZM implementation.',
-    )
+    // Real JSZM expects a Uint8Array of the story file.
+    this.engine = new JSZMRuntime(new Uint8Array(binaryData))
 
-    if (this.ui.read) {
-      // Fire and forget; this is only for dev sanity checks.
-      this.ui
-        .read(80)
-        .then((input) => {
-          this.ui.print?.(`[JSZM stub] Received input: ${input}`)
-        })
-        .catch(() => {
-          // ignore
-        })
+    const ui = this.ui
+
+    // JSZM expects generator functions for I/O. We delegate them to our UI.
+
+    // print(text, scriptingFlag)
+    this.engine.print = function* (text: string /*, scripting: boolean */) {
+      if (ui.print) {
+        ui.print(text)
+      }
+    }
+
+    // read(maxLen) -> string (via yielded Promise)
+    this.engine.read = function* (maxLen: number) {
+      const inputPromise: Promise<string> = ui.read
+        ? ui.read(maxLen)
+        : Promise.resolve('')
+      const answer: string = yield inputPromise
+      return answer
+    }
+
+    // updateStatusLine(text, v18, v17)
+    this.engine.updateStatusLine = function* (text: string) {
+      if (ui.status) {
+        ui.status(text)
+      }
+    }
+
+    // Optional hooks we don't currently use can be stubbed.
+    this.engine.highlight = function* () {
+      // no-op for now
+    }
+    this.engine.restarted = function* () {
+      // no-op for now
     }
   }
 
-  async save(): Promise<Uint8Array> {
-    // Minimal stub snapshot: remember the last value or produce a tiny marker.
-    if (!this.lastSnapshot) {
-      this.lastSnapshot = new Uint8Array([1, 3, 3, 7]) // 1337 marker
-    }
-    this.ui.print?.(
-      `[JSZM stub] save() called. Returning snapshot of length ${this.lastSnapshot.length}.`,
-    )
-    return this.lastSnapshot
-  }
+  run(): void {
+    const runner: Generator<unknown, void, unknown> = this.engine.run()
 
-  async restore(snapshot: Uint8Array): Promise<void> {
-    this.lastSnapshot = snapshot
-    this.ui.print?.(
-      `[JSZM stub] restore() called with snapshot of length ${snapshot.length}.`,
-    )
+    const step = (last?: unknown) => {
+      const { value, done } = runner.next(last)
+      if (done) return
+
+      // If the generator yields a Promise (from ui.read), wait for it and feed back the result.
+      if (value && typeof (value as any).then === 'function') {
+        ;(value as Promise<unknown>).then(step, () => step(undefined))
+      } else {
+        // For non-Promise yields, just continue the loop.
+        step()
+      }
+    }
+
+    // Kick off the generator loop.
+    step()
   }
 }
-
 
